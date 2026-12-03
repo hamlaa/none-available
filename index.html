@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ประกาศชี้แจงสถานะเว็บไซต์ (Disclaimer)</title>
+<style>
+  .status-box {
+      border-radius: 12px;
+      padding: 8px 15px;      /* ลดความสูงด้านบนและล่าง */
+      margin-bottom: 35px;    /* เพิ่มระยะห่างจาก Component ด้านล่าง */
+      background: transparent;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .status-box.offline {border: 3px solid #D97706;}
+  .status-box.online {border: 3px solid #15803d;}
+
+
+  .status-box p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    width: 100%;
+  }
+
+  body {
+    max-width: 40em;
+    margin: 0 auto;
+    padding: 3em 1.25em;
+    font-family: system-ui, "Sarabun", "Leelawadee UI", Tahoma, sans-serif;
+    font-size: 18px;
+    line-height: 1.9;
+  }
+  h1 { font-size: 1.6em; line-height: 1.4; margin: 0 0 1.25em; }
+  p { margin: 0 0 1.25em; }
+  u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  hr { border: 0; border-top: 1px solid #ccc; margin: 2em 0; }
+  #status-text.online { color: #15803d; font-weight: bold; }
+  #status-text.offline { color: #D97706; font-weight: bold; }
+  #status-time { color: #666; font-size: .85em; }
+</style>
+</head>
+<body>
+
+<h1>ประกาศชี้แจงสถานะเว็บไซต์</h1>
+
+<p>เว็บไซต์นี้ <b><u>ไม่ใช่</u></b> เว็บไซต์ทางการ (Official Website) ของ <b>โรงเรียนเกาะสมุย</b></p>
+
+<p>โดเมนนี้ จัดทำและดูแลโดยกลุ่มนักเรียนที่มีความสนใจด้านเทคโนโลยี โดยมีวัตถุประสงค์เพื่อใช้เป็นพื้นที่ทดลอง สร้างสรรค์ผลงาน และสนับสนุนกิจกรรมของนักเรียนเท่านั้น</p>
+
+<p>ทางผู้จัดทำไม่ได้มีเจตนาแอบอ้าง แสวงหาผลกำไร หรือทำให้เกิดความเสื่อมเสียต่อทางโรงเรียนแต่อย่างใด</p>
+
+<!-- TODO: ตรวจสอบ URL เว็บไซต์ทางการของโรงเรียนให้ถูกต้อง -->
+<p><a href="https://samuischool.ac.th/">ไปยังเว็บไซต์ทางการของโรงเรียน</a></p>
+
+<hr>
+
+<div class="status-box" id="status-box">
+    <p>
+        <span>
+            สถานะเซิร์ฟเวอร์:
+            <span>&nbsp;</span>
+            <span id="status-text">กำลังตรวจสอบ…</span>
+        </span>
+        <span id="status-time"></span>
+    </p>
+</div>
+
+
+<p>หากมีข้อเสนอแนะหรือข้อกังวลใดๆ สามารถติดต่อผู้ดูแลระบบได้ที่: <a href="mailto:btham0878@gmail.com">btham0878@gmail.com</a></p>
+
+
+<script>
+  // Server is "online" when the Uptime Kuma instance on it answers.
+  var KUMA = "https://status.hostmer.online";
+  var API = KUMA + "/api/status-page/outbound";
+  var TIMEOUT_MS = 8000;
+  var INTERVAL_MS = 60000;
+
+  // 1) Read the status-page API. Works only if the API sends a CORS header.
+  function checkApi() {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS);
+    return fetch(API + "?t=" + Date.now(), { cache: "no-store", signal: ctrl.signal })
+      .then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) return false;
+        return res.json().then(function (data) { return !!(data && data.config); });
+      });
+  }
+
+  // 2) Fallback when the browser blocks reading the API (no CORS header):
+  //    load Uptime Kuma's own icon. A Cloudflare error page is not an image, so this fails when the server is down.
+  function checkIcon() {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var timer = setTimeout(function () { img.src = ""; resolve(false); }, TIMEOUT_MS);
+      img.onload = function () { clearTimeout(timer); resolve(true); };
+      img.onerror = function () { clearTimeout(timer); resolve(false); };
+      img.src = KUMA + "/icon.svg?t=" + Date.now();
+    });
+  }
+
+  function check() {
+    checkApi()
+      .catch(function () { return checkIcon(); })
+      .then(show);
+  }
+
+  function show(online) {
+    var el = document.getElementById("status-text");
+    var box = document.getElementById("status-box");
+
+    el.textContent = online
+      ? "ออนไลน์"
+      : "เกิดข้อผิดพลาดที่ไม่สามารถระบุได้ ทางทีมงานกำลังแก้ปัญหา";
+
+    el.className = online ? "online" : "offline";
+
+    box.className = online
+      ? "status-box online"
+      : "status-box offline";
+
+    if (online === true) {
+      document.getElementById("status-time").textContent =
+        "ตรวจสอบล่าสุด " + new Date().toLocaleTimeString("th-TH");
+    } else {
+      document.getElementById("status-time").textContent = '';
+    }
+  }
+
+  check();
+  setInterval(check, INTERVAL_MS);
+</script>
+
+</body>
+</html>
